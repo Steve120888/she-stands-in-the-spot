@@ -130,40 +130,44 @@
     .hud-top-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
       width: 100%;
     }
 
-    /* 存活進度條 + 月亮 */
-    .survive-bar-pill {
-      flex: 1;
+    /* 頂部只留：阿姨面子血條 + 撞倒計數 */
+    .auntie-hp-pill {
       display: flex;
       align-items: center;
-      gap: 5px;
-      background: rgba(14, 18, 28, 0.76);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      gap: 6px;
+      background: rgba(14, 18, 28, 0.8);
+      border: 1.5px solid rgba(255, 130, 170, 0.65);
       border-radius: 999px;
-      padding: 4px 8px;
-    }
-    .survive-track {
+      padding: 5px 10px;
       flex: 1;
-      height: 9px;
+      max-width: 205px;
+    }
+    .auntie-hp-lbl { font-size: 12px; font-weight: 900; white-space: nowrap; }
+    .auntie-hp-track {
+      flex: 1;
+      height: 10px;
       background: rgba(255, 255, 255, 0.16);
       border-radius: 999px;
       overflow: hidden;
     }
-    #survive-fill {
+    #auntie-hp-fill {
       height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #fbbf24 0%, #60a5fa 65%, #a78bfa 100%);
+      width: 100%;
+      background: linear-gradient(90deg, #ff3b5c 0%, #ff85b3 100%);
+      transition: width 0.2s ease;
     }
 
-    #hud-disguise-cnt {
-      background: rgba(14, 18, 28, 0.78);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
+    #hud-hits-cnt {
+      background: rgba(220, 38, 38, 0.86);
+      border: 1.5px solid #fde047;
       border-radius: 999px;
-      padding: 4px 8px;
-      font-size: 11px;
+      padding: 4px 10px;
+      font-size: 12px;
       font-weight: 900;
       white-space: nowrap;
     }
@@ -189,58 +193,66 @@
     }
     .hud-icon-btn.off { opacity: 0.4; }
 
-    /* 阿姨面子血條（頂部第二排） + 目標箭頭 + 跳過教學 */
-    .hud-second-row {
+    /* 次要資訊縮小至角落（晝夜小條、偽裝數、鎖車距離、跳過教學） */
+    .hud-corner-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-top: 6px;
+      margin-top: 5px;
     }
-
-    .auntie-hp-pill {
+    .corner-mini-group {
       display: flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(14, 18, 28, 0.78);
-      border: 1.5px solid rgba(255, 130, 170, 0.55);
-      border-radius: 999px;
-      padding: 4px 9px;
-      flex: 1;
-      max-width: 185px;
+      gap: 5px;
+      opacity: 0.82;
     }
-    .auntie-hp-lbl { font-size: 11px; font-weight: 900; white-space: nowrap; }
-    .auntie-hp-track {
-      flex: 1;
-      height: 9px;
+    .survive-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(14, 18, 28, 0.65);
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 10px;
+    }
+    .survive-track {
+      width: 38px;
+      height: 6px;
       background: rgba(255, 255, 255, 0.16);
       border-radius: 999px;
       overflow: hidden;
     }
-    #auntie-hp-fill {
+    #survive-fill {
       height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #ff3b5c 0%, #ff85b3 100%);
-      transition: width 0.2s ease;
+      width: 0%;
+      background: linear-gradient(90deg, #fbbf24 0%, #60a5fa 65%, #a78bfa 100%);
+    }
+    #hud-disguise-cnt {
+      background: rgba(14, 18, 28, 0.65);
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
     #goal-arrow-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
-      border: 2px solid #fde047;
+      gap: 3px;
+      background: rgba(29, 78, 216, 0.85);
+      border: 1px solid #fde047;
       border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 900;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 800;
       color: #fff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     #goal-arrow-pill.locked {
-      background: linear-gradient(90deg, #334155 0%, #475569 100%);
+      background: rgba(51, 65, 85, 0.82);
       border-color: #94a3b8;
     }
 
@@ -251,8 +263,8 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
       color: #e2e8f0;
       border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 11px;
+      padding: 2px 8px;
+      font-size: 10px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -581,12 +593,11 @@
     <div id="hud">
       <div style="display:flex; flex-direction:column;">
         <div class="hud-top-row">
-          <div class="survive-bar-pill" title="撐滿進入夜間免費時段">
-            <span style="font-size:12px;">☀️</span>
-            <div class="survive-track"><div id="survive-fill"></div></div>
-            <span style="font-size:12px;">🌙</span>
+          <div class="auntie-hp-pill">
+            <span class="auntie-hp-lbl">😤 面子</span>
+            <div class="auntie-hp-track"><div id="auntie-hp-fill"></div></div>
           </div>
-          <div id="hud-disguise-cnt">🎭 0/2</div>
+          <div id="hud-hits-cnt">💥 0/3</div>
           <div class="hud-mini-btns">
             <button id="btn-sfx" class="hud-icon-btn" type="button" title="音效">🔊</button>
             <button id="btn-tts" class="hud-icon-btn" type="button" title="語音">🗣️</button>
@@ -594,13 +605,17 @@
           </div>
         </div>
 
-        <div class="hud-second-row">
-          <div class="auntie-hp-pill">
-            <span class="auntie-hp-lbl">😤 面子</span>
-            <div class="auntie-hp-track"><div id="auntie-hp-fill"></div></div>
+        <div class="hud-corner-row">
+          <div class="corner-mini-group">
+            <div class="survive-mini" title="夜間免費時段">
+              <span>☀️</span>
+              <div class="survive-track"><div id="survive-fill"></div></div>
+              <span>🌙</span>
+            </div>
+            <div id="hud-disguise-cnt">🎭 0</div>
           </div>
           <button id="btn-skip-tut" type="button">跳過教學</button>
-          <div id="goal-arrow-pill" class="locked">🔒🚗 <span id="goal-dist-txt">85m</span> <span id="goal-arrow-ico">➔</span></div>
+          <div id="goal-arrow-pill" class="locked">🔒🚗 <span id="goal-dist-txt">85m</span></div>
         </div>
 
         <div id="event-banner"></div>
@@ -950,6 +965,7 @@
       disguiseHeldSec: 0,
       disguiseCooldown: 0,
       disguiseCount: 0,
+      formalDisguiseCount: 0, // 正式局的偽裝次數（用來判定捷運/目標車解鎖，防只往右跑免費贏）
 
       // 阿姨 AI（含面子血條 100 -> 0、接近警告 2 秒、撞倒 3 秒 + 整假髮保護 6.5 秒）
       auntieX: -2.2,
@@ -982,7 +998,11 @@
     };
 
     function isGoalUnlocked() {
-      return state.auntieHits >= 3 || state.disguiseCount >= 2;
+      return state.auntieHits >= 3 || state.formalDisguiseCount >= 2;
+    }
+
+    function isMrtUnlocked() {
+      return state.auntieHits >= 1 || state.formalDisguiseCount >= 1;
     }
 
     function getRankTitle() {
@@ -1254,7 +1274,9 @@
 
     const mrtGate = new THREE.Group();
     const mrtArch = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.8), mat(0x0284c7, 0.5)); mrtArch.position.y = 1.2;
-    mrtGate.add(mrtArch, makeSpotBadge("🚇", "#0369a1")); mrtGate.position.set(62, 0, -1.6);
+    const mrtLockBadge = makeSpotBadge("🔒", "#dc2626"); mrtLockBadge.position.y = 3.2;
+    const mrtOpenBadge = makeSpotBadge("🚇", "#0369a1"); mrtOpenBadge.visible = false;
+    mrtGate.add(mrtArch, mrtLockBadge, mrtOpenBadge); mrtGate.position.set(62, 0, -1.6);
     scene.add(mrtGate);
 
     // =========================================================
@@ -1262,6 +1284,7 @@
     // =========================================================
     const elSurviveFill = document.getElementById("survive-fill");
     const elDisguiseCnt = document.getElementById("hud-disguise-cnt");
+    const elHitsCnt = document.getElementById("hud-hits-cnt");
     const elAuntieHpFill = document.getElementById("auntie-hp-fill");
     const elGoalArrowPill = document.getElementById("goal-arrow-pill");
     const elGoalDistTxt = document.getElementById("goal-dist-txt");
@@ -1436,23 +1459,23 @@
       state.tutorialStep = nextStep;
       state.tutorialStepTimer = 0;
       if (nextStep === 2) {
-        // 第二步：把第一個偽裝圈移到玩家右側不遠處，放大發光
+        // 第二步：把第一個偽裝圈移到玩家右側，常駐提示不消失
         const sp = DISGUISE_SPOTS[0];
-        sp.x = Math.round(state.slotX + 5.2);
+        sp.x = Math.round(state.slotX + 6.5);
         sp.z = 1.6;
         sp.group.position.set(sp.x, 0.02, sp.z);
-        showBanner("步驟 2/3：往右站上發光圈，自動躲起來！", 0);
+        showBanner("步驟 2/3：往右站上發光圈，躲起來騙阿姨！", 0);
       } else if (nextStep === 3) {
-        // 第三步：阿姨走到面前 2.3m，彈跳冷卻立刻歸零，提示「撞她！」
+        // 第三步：阿姨走到面前 2.5m，彈跳冷卻立刻歸零，提示「撞她！」
         state.bounceCooldown = 0;
-        state.auntieX = state.slotX + 2.3;
+        state.auntieX = state.slotX + 2.5;
         state.auntieZ = state.slotZ;
         state.facingX = 1; state.facingZ = 0;
         sayAuntie("抓到你了！別想跑！", 2.5);
         showBanner("步驟 3/3：按「撞她！」（空白鍵）把阿姨撞倒！", 0);
       } else if (nextStep === 0) {
         btnSkipTut.classList.remove("show");
-        showBanner("🎉 正式開始！撞倒阿姨 3 次或偽裝 2 次就贏！", 3500);
+        showBanner("💥 主動追她撞！撞倒阿姨 3 次面子歸零就贏！", 3800);
       }
     }
 
@@ -1490,14 +1513,14 @@
       const diff = DIFFICULTIES[state.difficulty];
       state.isDisguised = true;
       state.disguiseSpot = spot;
-      state.disguiseMaxTimer = isTutorialDemo ? 1.5 : diff.disguiseSec;
+      state.disguiseMaxTimer = isTutorialDemo ? 2.4 : diff.disguiseSec;
       state.disguiseTimer = state.disguiseMaxTimer;
       state.disguiseHeldSec = 0;
       state.slotX = spot.x;
       state.slotZ = spot.z;
       state.auntieSearchTimer = state.disguiseMaxTimer;
       audio.playDisguise();
-      sayAuntie("奇怪，剛剛格子明明在這啊？", 2.0);
+      sayAuntie("奇怪，剛剛格子明明在這啊？", 2.2);
     }
 
     function tryDisguise() {
@@ -1513,18 +1536,23 @@
     function endDisguise(voluntary) {
       if (!state.isDisguised) return;
       const wasTut = state.tutorialStep === 2;
-      const succeeded = !wasTut && (state.disguiseHeldSec >= 1.1 || !voluntary);
+      const succeeded = wasTut || state.disguiseHeldSec >= 1.1 || !voluntary;
       state.isDisguised = false;
       state.disguiseSpot = null;
       if (wasTut) {
+        // 教學步驟 2 真完成才計入偽裝次數，結算絕不為 0！
+        state.disguiseCount += 1;
+        elDisguiseCnt.textContent = `🎭 ${state.disguiseCount}`;
         advanceTutorial(3);
         return;
       }
       state.disguiseCooldown = 8.0;
       if (succeeded) {
         state.disguiseCount += 1;
-        elDisguiseCnt.textContent = `🎭 ${state.disguiseCount}/2`;
-        if (state.disguiseCount === 2) showBanner("🔓 目標車已解鎖！快滑去右端停好！");
+        state.formalDisguiseCount += 1;
+        elDisguiseCnt.textContent = `🎭 ${state.disguiseCount}`;
+        if (state.formalDisguiseCount === 1) showBanner("🔓 捷運入口已解鎖！", 2400);
+        if (state.formalDisguiseCount === 2) showBanner("🔓 目標車已解鎖！快滑去右端停好！", 2600);
         if (state.disguiseCount >= 5) triggerEnding("great_migration");
       }
     }
@@ -1592,7 +1620,7 @@
       state.slowMoTimer = 0; state.camShake = 0;
 
       state.nearSpot = null; state.isDisguised = false; state.disguiseSpot = null;
-      state.disguiseTimer = 0; state.disguiseCooldown = 0; state.disguiseCount = 0;
+      state.disguiseTimer = 0; state.disguiseCooldown = 0; state.disguiseCount = 0; state.formalDisguiseCount = 0;
 
       state.auntieX = -2.4; state.auntieZ = -1.8;
       state.auntieFace = 100;
@@ -1608,7 +1636,7 @@
 
       state.activeEvent = null; state.eventTimer = 0; state.freezeTimer = 0;
       state.rebelConeActive = false; rebelConeRunner.visible = false;
-      rebelPickup.visible = true; rebelPickup.position.set(48, 0, 1.8);
+      rebelPickup.visible = true; rebelPickup.position.set(48, 0, 3.3);
       state.goalCarDropping = false; goalCar.position.set(GOAL_CAR_X, 0.45, GOAL_CAR_Z);
       state.bubbles.auntie = { text: "", timer: 0 }; state.bubbles.slot = { text: "", timer: 0 };
 
@@ -1651,7 +1679,8 @@
       elEndingScreen.classList.add("hidden");
       elDangerFrame.classList.remove("active");
       elCounterCard.classList.remove("show");
-      elDisguiseCnt.textContent = "🎭 0/2";
+      elDisguiseCnt.textContent = "🎭 0";
+      elHitsCnt.textContent = "💥 0/3";
       elCopyFeedback.textContent = "";
     }
 
@@ -1785,12 +1814,18 @@
         }
       }
 
-      // 正式開始後的交通事件與家人圍捕（只往右跑到 x>=48 或 20s 後家人出來攔截！）
+      // 教學步驟 2 卡住保險：超過 10 秒未完成自動把格子吸附進偽裝圈示範！
+      if (state.tutorialStep === 2 && !state.isDisguised && state.tutorialStepTimer >= 10.0) {
+        startDisguiseOnSpot(DISGUISE_SPOTS[0], true);
+        showBanner("🎭 自動示範：站上發光圈就能躲起來！", 0);
+      }
+
+      // 正式開始後的交通事件與家人圍捕（只往右跑提前到 8 秒圍捕！）
       if (!inTut) {
         state.scheduledEvents.forEach((ev) => {
           if (!ev.done && state.elapsed >= ev.time) { ev.done = true; triggerTrafficEvent(ev.name); }
         });
-        if (!state.familySpawned && (state.slotX >= 48 || state.elapsed >= 22)) {
+        if (!state.familySpawned && (state.elapsed >= 8.0 || state.slotX >= 28)) {
           spawnFamilyBlockade();
         }
       }
@@ -1874,9 +1909,9 @@
         }
       }
 
-      // 彈跳撞倒阿姨（教學第 3 步 或 正式開局）
+      // 彈跳撞倒阿姨：判定範圍放大 30% (3.4m)，整假髮保護縮短為 5 秒，主動追擊 25-35s 獲勝！
       const distToAuntie = Math.hypot(state.slotX - state.auntieX, state.slotZ - state.auntieZ);
-      if (isBouncing && state.auntieKnockdownTimer <= 0 && state.auntieRecoverTimer <= 0 && distToAuntie < 2.6) {
+      if (isBouncing && state.auntieKnockdownTimer <= 0 && state.auntieRecoverTimer <= 0 && distToAuntie < 3.4) {
         state.auntieKnockdownTimer = 3.0;
         state.auntieWigCrooked = true;
         state.standTimer = Math.max(0, state.standTimer - 2.0);
@@ -1887,14 +1922,15 @@
 
         if (state.tutorialStep === 3) {
           advanceTutorial(0);
-          state.auntieRecoverTimer = 2.0;
+          state.auntieRecoverTimer = 1.5;
         } else if (!inTut) {
           state.auntieHits += 1;
           state.auntieFace = Math.max(0, state.auntieFace - 34);
-          state.auntieRecoverTimer = 12.5; // 倒地 3s + 整假髮保護 9.5s -> 3 次撞倒節奏穩落 30–45s！
-          showBanner(`💥 撞倒阿姨 (${state.auntieHits}/3)！她面子大掉！`);
+          elHitsCnt.textContent = `💥 ${state.auntieHits}/3`;
+          state.auntieRecoverTimer = 10.0; // 3s 倒地 + 7s 保護 -> 積極反擊 3 次穩落 25–35s 獲勝！
+          showBanner(`💥 撞倒阿姨 (${state.auntieHits}/3)！主動追她撞！`);
           if (state.auntieFace <= 0 || state.auntieHits >= 3) {
-            triggerEnding("parked_win", "連續撞倒阿姨 3 次，她面子掛不住含淚離開，車位歸你！");
+            triggerEnding("parked_win", "主動反擊撞倒阿姨 3 次，她面子歸零含淚離開，車位歸你！");
             return;
           }
         }
@@ -1917,10 +1953,10 @@
         }
       }
 
-      // 教學第 2 步：站上偽裝圈自動觸發偽裝示範！
+      // 教學第 2 步：站上偽裝圈自動觸發偽裝示範（常駐提示不消失）
       if (state.tutorialStep === 2 && !state.isDisguised && state.nearSpot === DISGUISE_SPOTS[0]) {
         startDisguiseOnSpot(DISGUISE_SPOTS[0], true);
-        showBanner("🎭 躲起來了！阿姨找不到你！", 1600);
+        showBanner("🎭 躲起來了！看阿姨找不到你！", 0);
       }
 
       // 目標車（需解鎖才能停入；未解鎖撞上時彈開並提醒）
@@ -1936,11 +1972,17 @@
         }
       }
 
-      // 捷運與三角錐叛變
-      if (!inTut && Math.hypot(state.slotX - mrtGate.position.x, state.slotZ - mrtGate.position.z) < 2.0) {
-        triggerEnding("mrt_escape"); return;
+      // 捷運入口改為解鎖制（撞倒阿姨 >= 1 或正式局偽裝 >= 1 才開啟）
+      if (!inTut && Math.hypot(state.slotX - mrtGate.position.x, state.slotZ - mrtGate.position.z) < 2.2) {
+        if (isMrtUnlocked()) {
+          triggerEnding("mrt_escape");
+          return;
+        } else {
+          state.slotZ = 1.4;
+          showBanner("🔒 捷運鎖住了！先撞倒阿姨 1 次或偽裝 1 次才開！", 2600);
+        }
       }
-      if (!inTut && rebelPickup.visible && Math.hypot(state.slotX - rebelPickup.position.x, state.slotZ - rebelPickup.position.z) < 2.1) {
+      if (!inTut && isMrtUnlocked() && rebelPickup.visible && Math.hypot(state.slotX - rebelPickup.position.x, state.slotZ - rebelPickup.position.z) < 2.1) {
         rebelPickup.visible = false; state.rebelConeActive = true; state.rebelConeTimer = 6.5;
         state.rebelConeX = rebelPickup.position.x; state.rebelConeZ = rebelPickup.position.z;
         rebelConeRunner.visible = true; state.auntieKnockdownTimer = Math.max(state.auntieKnockdownTimer, 2.0);
@@ -2119,9 +2161,15 @@
       camera.position.z += (state.slotZ + 12.4 - camera.position.z) * Math.min(1, dt * 7);
       camera.lookAt(camera.position.x + shakeX, 0.3, state.slotZ - 2.1);
 
+      // 捷運鎖頭圖示即時切換
+      const mrtOpen = isMrtUnlocked();
+      mrtLockBadge.visible = !mrtOpen;
+      mrtOpenBadge.visible = mrtOpen;
+
       // 頂部進度條、阿姨面子血條、目標車箭頭
       elSurviveFill.style.width = `${Math.min(100, (state.elapsed / TOTAL_SURVIVE_TIME) * 100)}%`;
       elAuntieHpFill.style.width = `${Math.max(0, state.auntieFace)}%`;
+      elHitsCnt.textContent = `💥 ${state.auntieHits}/3`;
 
       const dxGoal = GOAL_CAR_X - state.slotX;
       const distGoal = Math.max(0, Math.round(Math.hypot(dxGoal, GOAL_CAR_Z - state.slotZ)));
@@ -2129,9 +2177,9 @@
       elGoalArrowPill.classList.toggle("locked", !unlocked);
       elGoalArrowPill.innerHTML = `${unlocked ? "🚗" : "🔒🚗"} <span id="goal-dist-txt">${distGoal}m</span> <span>${dxGoal < -2 ? "⬅" : "➔"}</span>`;
 
-      // 「撞！」按鈕直覺提示：教學強調 OR 阿姨進入 3m 內放大跳動閃紅！
+      // 「撞！」按鈕直覺提示：教學強調 OR 阿姨進入 3.4m 內放大跳動閃紅！
       const distA = Math.hypot(state.auntieX - state.slotX, state.auntieZ - state.slotZ);
-      const auntieClose = state.tutorialStep === 0 && distA <= 3.2 && state.auntieKnockdownTimer <= 0 && state.auntieRecoverTimer <= 0;
+      const auntieClose = state.tutorialStep === 0 && distA <= 3.6 && state.auntieKnockdownTimer <= 0 && state.auntieRecoverTimer <= 0;
       btnBounce.disabled = state.mode !== "playing" || state.bounceCooldown > 0 || state.stunTimer > 0;
       btnBounce.classList.toggle("alert-hit", state.mode === "playing" && (state.tutorialStep === 1 || state.tutorialStep === 3 || auntieClose));
 
