@@ -2,7 +2,7 @@
 
 你是一格會騙人的停車格。站到紅線上引車子來停，最後一刻閃開，他就違停、被拖走。
 
-**[開始玩](https://steve120888.github.io/she-stands-in-the-spot/)**（手機直式，記得開聲音）
+**[開始玩](https://steve120888.github.io/slot-runs/)**（手機直式，記得開聲音）
 
 ![車位跑了](og.png)
 
