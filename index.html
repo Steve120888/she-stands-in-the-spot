@@ -58,7 +58,7 @@ button,a.btn{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:poi
 </style>
 <section id="start">
 <div><h1>車位跑了</h1><p>你是一格會騙人的停車格。<br>騙車子停紅線，害他被拖吊。</p><p id="vs" hidden></p></div>
-<button id="go">開始騙</button>
+<div class="b"><button id="go">開始騙</button><button id="swap" hidden>換車格</button></div>
 </section>
 
 <style>
@@ -86,9 +86,13 @@ button,a.btn{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:poi
 #dex{position:absolute;inset:0;background:#07346d;color:#fff;padding:16px;display:flex;flex-direction:column;gap:10px}
 #dex[hidden]{display:none}
 #dex h2{margin:0;font-size:24px;line-height:1.2;font-weight:900}
-#skins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#skins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #skins button{background:#4a5056;color:#fff;font-size:12px;font-weight:700;padding:2px 0 5px;border-radius:10px;border:3px solid transparent}
-#skins canvas{position:static;width:44px;height:auto}
+#skins canvas{position:static;width:100%;max-width:60px;height:auto}
+#kind{margin:0;font-size:15px;font-weight:700;line-height:1.35;text-align:center;color:var(--yellow)}
+#swap{width:100%;min-height:48px;margin-top:-8px;background:#fff;color:var(--ink);font-size:17px}
+#swap[hidden]{display:none}
+#start .b{margin:0;padding:0;width:100%;background:none;display:grid;gap:18px}
 #skins .on{border-color:var(--yellow)}
 #skins .no{background:#052a57}
 #skins .no canvas{filter:brightness(0);opacity:.45}
@@ -117,7 +121,7 @@ button,a.btn{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:poi
 #more{color:#fff;font-size:14px;text-align:center;padding:6px}
 #close{min-height:52px;background:var(--red);color:#fff;font-size:18px}
 </style>
-<section id="dex" hidden><h2 id="dexn"></h2><div id="skins"></div><ul id="list"></ul><a id="more" href="https://steve120888.github.io/master-not-smooth/" target="_blank" rel="noopener">作者的另一款：我的碩士不可能這麼順利</a><button id="close">關閉</button></section>
+<section id="dex" hidden><h2 id="dexn"></h2><div id="skins"></div><p id="kind"></p><ul id="list"></ul><a id="more" href="https://steve120888.github.io/master-not-smooth/" target="_blank" rel="noopener">作者的另一款：我的碩士不可能這麼順利</a><button id="close">關閉</button></section>
 <section id="one" hidden><img id="big" alt=""><button id="brag">拿這個去嗆朋友</button><button id="x">關閉</button></section>
 <section id="sheet" hidden><h2 id="sh"></h2><p id="sp"></p><label>你的名字（朋友會看到）<input id="who" maxlength="8" placeholder="例如：阿明" autocomplete="off"></label>
 <div class="g"><a class="btn" id="line" target="_blank" rel="noopener">傳到 LINE</a><a class="btn" id="post" target="_blank" rel="noopener">Threads</a><a class="btn" id="fb" target="_blank" rel="noopener">Facebook</a><button id="nat">其他 App</button><button id="pic">傳圖片</button><button id="cp">複製連結</button></div><button id="shut">關閉</button></section>
@@ -140,20 +144,29 @@ const ZONE={
   gate:{name:'擋到車庫',v:600,w:84,h:120,curb:1},
   pot:{name:'壓到花盆',v:1500,w:50,h:50}
 };
+// 車格種類：need 是要收集幾個圖鑑才解鎖，mul 是罰單倍率
+const SLOT=[{name:'一般格',need:0,w:60,h:102,mul:1,tip:'最普通，也最會騙人'},
+  {name:'待轉格',need:3,w:46,h:62,mul:.7,tip:'很小很好躲，罰單打七折'},
+  {name:'收費格',need:6,w:60,h:102,mul:.85,tip:'車子越靠近你，錢跳越多'},
+  {name:'充電格',need:9,w:60,h:102,mul:.8,tip:'充飽電就別躲，電飛他'},
+  {name:'卸貨格',need:12,w:70,h:144,mul:1.35,tip:'很長很難躲，一次能騙兩台'}];
+const FEE=100,ZAP=1500,FULL=12,STRIKE=3000;
 const CRASH=2000,IRONY=5000,WHIP=800,SPEED=1600;
 // 被拖走的方式：wild 甩尾（會掃到別台車）、fast 超速（會被拍照），其餘正常
-const rideP=c=>c.t-(c.id==='tower'?1.5:1.2),rideUp=c=>{const p=Math.max(0,rideP(c));return p*p*(c.id==='tower'?420:c.ride==='wild'?300:c.ride==='fast'?1500:700)};
-const swing=c=>{const p=rideP(c);return c.ride==='wild'&&p>0?Math.sin(p*8.5)*Math.min(1.1,p*2.6)*(c.tx>195?1:-1):0};
-function pickRide(g,c){if(g.demo)return'wild';if(g.truck||g.cars.some(o=>o!==c&&o.ride&&o.st==='tick'))return;if(g.tow<2)return;if(!g.w1){g.w1=1;return'wild'}if(!g.f1&&g.tow>3){g.f1=1;return'fast'}const q=g.r(5,g.pi++),w=g.bias?.id==='whip'?.55:.28,f=g.bias?.id==='speed'?.45:.13;return q<w?'wild':q<w+f?'fast':undefined}
-function towed(g,c){const p=rideP(c);if(c.st!=='tick'||p<=0||!c.ride)return;const up=rideUp(c);
+const rideP=c=>c.t-(c.id==='tower'?1.5:1.2),rideUp=c=>{const p=Math.max(0,rideP(c));return p*p*(c.id==='tower'?420:c.ride==='wild'?230:c.ride==='fast'?1500:700)};
+const rope=c=>c.ride==='wild'?Math.min(46,Math.max(0,rideP(c))*140):0,swing=c=>c.sw||0;
+function pickRide(g,c){if(g.demo)return'wild';if(g.truck||g.cars.some(o=>o!==c&&o.ride&&o.st==='tick'))return;if(g.tow<2)return;if(!g.w1){g.w1=1;g.ev.push(['hi','你站哪邊，他就甩哪邊！',1]);return'wild'}if(!g.f1&&g.tow>3){g.f1=1;return'fast'}const q=g.r(5,g.pi++),w=g.bias?.id==='whip'?.6:.36,f=g.bias?.id==='speed'?.45:.13;return q<w?'wild':q<w+f?'fast':undefined}
+function towed(g,c,dt){const p=rideP(c);if(c.st!=='tick'||p<=0||!c.ride)return;const up=rideUp(c);
   if(c.ride==='fast'){if(!c.shot&&(p>.5||(p>.12&&c.y-up<190))){c.shot=1;g.fee+=SPEED;g.ev.push(['speed',c]);got(g,'speed')}return}
-  if(p<.1)return;const a=swing(c),hx=c.x,hy=c.y-c.k.h/2-up,d=c.k.h*.6,tx=hx-Math.sin(a)*d,ty=hy+Math.cos(a)*d;
-  for(const o of g.cars)if(o!==c&&!o.gone&&(o.st==='rev'?o.id!=='tower':o.st==='stop'||(o.st==='tick'&&rideP(o)<0&&o.id!=='tower'))&&inter(tx,ty,c.k.w+24*Math.abs(Math.sin(a)),c.k.h*.9,o.x,o.y,o.k.w,o.k.h)>.06){o.gone=1;if(!o.tk)g.tow++;o.st='bang';o.t=0;g.fee+=WHIP;g.whip=(g.whip||0)+1;g.ev.push(['whip',o]);got(g,'whip')}}
+  // 甩尾：被拖的車往玩家那一側甩，像保齡球
+  const aim=Math.max(-1,Math.min(1,(c.x-g.x)/70))*1.2*Math.min(1,p*3);c.sv=(c.sv||0)+(170*(aim-(c.sw||0))-7*(c.sv||0))*dt;c.sw=(c.sw||0)+c.sv*dt;
+  if(p<.1)return;const a=c.sw,d=c.k.h*.5+rope(c),tx=c.x-Math.sin(a)*d,ty=c.y-c.k.h/2-up+Math.cos(a)*d;
+  for(const o of g.cars)if(o!==c&&!o.gone&&(o.st==='rev'?o.id!=='tower':o.st==='stop'||(o.st==='tick'&&rideP(o)<0&&o.id!=='tower'))&&inter(tx,ty,c.k.w+34*Math.abs(Math.sin(a)),c.k.h*.9,o.x,o.y,o.k.w,o.k.h)>.05){o.gone=1;if(!o.tk)g.tow++;o.st='bang';o.t=0;c.hit=(c.hit||0)+1;g.fee+=WHIP;g.whip=(g.whip||0)+1;if(c.hit===2){g.fee+=STRIKE;g.strike=(g.strike||0)+1;g.ev.push(['strike',o])}else g.ev.push(['whip',o]);got(g,'whip')}}
 const roll=(seed,...k)=>{let x=seed|0;for(const v of k){x=Math.imul(x^(v+0x9e37),0x85ebca6b);x^=x>>>13;x=Math.imul(x,0xc2b2ae35);x^=x>>>16}return(x>>>0)/4294967296};
-function newGame(h=700,seed=Math.floor(Math.random()*2**31)){const g={seed,r:(...k)=>roll(seed,...k),zi:0,ti:0,pi:0,tl:[],bias:null,duel:false,h,top:150,bot:h-120,t:0,x:195,y:h-200,vx:0,vy:0,cars:[],zones:[],fee:0,chain:0,maxChain:0,tow:0,crash:0,life:3,safe:0,n:0,last:0,next:0,moto:0,truck:null,nt:30,swept:0,irony:0,late:0,zn:{},got:[],goal:null,seen:{},tut:0,nz:0,over:null,ev:[]};addZone(g,'red',R-31,g.top+130);return g}
+function newGame(h=700,seed=Math.floor(Math.random()*2**31),kind=0){const g={seed,kind,k:SLOT[kind],elec:0,mt:0,meter:0,r:(...k)=>roll(seed,...k),zi:0,ti:0,pi:0,tl:[],bias:null,duel:false,h,top:150,bot:h-120,t:0,x:195,y:h-200,vx:0,vy:0,cars:[],zones:[],fee:0,chain:0,maxChain:0,tow:0,crash:0,life:3,safe:0,n:0,last:0,next:0,moto:0,truck:null,nt:30,swept:0,irony:0,late:0,zn:{},got:[],goal:null,seen:{},tut:0,nz:0,over:null,ev:[]};addZone(g,'red',R-31,g.top+130);return g}
 const inter=(ax,ay,aw,ah,bx,by,bw,bh)=>{const w=Math.min(ax+aw/2,bx+bw/2)-Math.max(ax-aw/2,bx-bw/2),h=Math.min(ay+ah/2,by+bh/2)-Math.max(ay-ah/2,by-bh/2);return w>0&&h>0?w*h/Math.min(aw*ah,bw*bh):0};
 const zoneAt=(g,x,y,k)=>g.zones.filter(z=>!z.used&&inter(x,y,k.w,k.h,z.x,z.y,z.k.w,z.k.h)>(z.id==='pot'?.55:.42)).sort((a,b)=>b.k.v-a.k.v)[0];
-const hits=(g,c)=>Math.abs(g.x-c.tx)<(SW+c.k.w)/2*.56&&Math.abs(g.y-c.ty)<(SH+c.k.h)/2*.52;
+const hits=(g,c)=>Math.abs(g.x-c.tx)<(g.k.w+c.k.w)/2*.56&&Math.abs(g.y-c.ty)<(g.k.h+c.k.h)/2*.52;
 function addZone(g,id,x,y){const k=ZONE[id],zi=g.zi++;for(let i=0;i<30;i++){
     const zx=x??(k.curb?(g.r(4,zi,i,0)<.5?L+k.w/2:R-k.w/2):L+60+g.r(4,zi,i,1)*(R-L-120)),zy=y??g.top-30+k.h/2+g.r(4,zi,i,2)*(g.bot+30-g.top-k.h);
     if(x!=null||(!g.zones.some(z=>Math.abs(z.x-zx)<(z.k.w+k.w)/2+16&&Math.abs(z.y-zy)<(z.k.h+k.h)/2+16)&&Math.hypot(zx-g.x,zy-g.y)>90)){g.zones.push({id,k,x:zx,y:zy,t:0,life:18});return}}}
@@ -171,22 +184,24 @@ function spawn(g){
 function step(g,dt,mx,my){
   if(g.over)return;g.t+=dt;if(g.tut===2&&g.tl.length<60&&g.t>=5*(g.tl.length+1))g.tl.push(g.fee);g.safe=Math.max(0,g.safe-dt);
   const ox=g.x,oy=g.y,m=Math.hypot(mx,my),mm=760*dt;if(m>mm){mx*=mm/m;my*=mm/m}
-  g.x=Math.max(L+SW/2,Math.min(R-SW/2,g.x+mx));g.y=Math.max(g.top-20,Math.min(g.bot,g.y+my));
+  g.x=Math.max(L+g.k.w/2,Math.min(R-g.k.w/2,g.x+mx));g.y=Math.max(g.top-20,Math.min(g.bot,g.y+my));
   g.vx+=((g.x-ox)/dt-g.vx)*.12;g.vy+=((g.y-oy)/dt-g.vy)*.12;
   // 教學：先等玩家站上紅線才放第一台車
   if(g.tut===0){const z=g.zones[0];if(z)z.t=Math.min(z.t+dt,1);if(zoneAt(g,g.x,g.y,KIND.suv))g.tut=1;return}
+  if(g.kind===3&&g.tut===2&&g.elec<1&&(g.elec=Math.min(1,g.elec+dt/FULL))===1)g.ev.push(['full']);
+  if(g.kind===2&&g.tut===2){const c=g.cars.find(c=>c.st==='rev'&&Math.hypot(c.x-g.x,c.y-g.y)<170);if(c){g.mt+=dt;while(g.mt>=.12){g.mt-=.12;g.fee+=FEE;g.meter+=FEE;g.ev.push(['meter'])}}else g.meter=0}
   const busy=g.cars.filter(c=>c.st==='rev').length;
-  if(g.t>=g.next&&!g.cars.some(c=>c.id==='tower'&&c.st==='rev')&&!(g.truck&&busy>0)&&busy<(g.tut<2?(g.cars.length?0:1):g.moto>0?3:g.n<6?1:2))spawn(g);
+  if(g.t>=g.next&&!g.cars.some(c=>c.id==='tower'&&c.st==='rev')&&!(g.truck&&busy>0)&&busy<(g.tut<2?(g.cars.length?0:1):g.moto>0?3:(g.n<6?1:2)+(g.kind===4&&g.n>2?1:0)))spawn(g);
   // 垃圾車：先警告 1.6 秒，再從下往上開，把路上的車全部撞飛；撞到你沒事
   if(g.tut===2&&!g.truck&&g.t>g.nt){g.truck={x:L+60+g.r(6,g.ti)*(R-L-120),y:g.h+110,t:0};g.ev.push(['truck'])}
   if(g.truck){const k=g.truck;k.t+=dt;if(k.t>1.6)k.y-=330*dt;
     for(const c of g.cars)if(c.st!=='bang'&&c.st!=='in'&&inter(k.x,k.y,80,150,c.x,c.y,c.k.w,c.k.h)>.18){c.st='bang';c.t=0;c.gone=1;g.tow++;g.swept++;k.n=(k.n||0)+1;if(k.n===2)got(g,'truck2');g.fee+=1000;g.ev.push(['sweep',c])}
-    if(!k.bag&&inter(k.x,k.y,80,150,g.x,g.y,SW,SH)>.2){k.bag=1;got(g,'bag');g.ev.push(['bag'])}
+    if(!k.bag&&inter(k.x,k.y,80,150,g.x,g.y,g.k.w,g.k.h)>.2){k.bag=1;got(g,'bag');g.ev.push(['bag'])}
     if(k.y<-260){g.truck=null;g.nt=g.t+32+g.r(7,g.ti++)*10}}
   for(const z of g.zones)z.t=g.tut<2?Math.min(1,z.t+dt):z.t+dt;g.zones=g.zones.filter(z=>!z.used&&z.t<z.life);
   const want=2;if(g.tut===2&&g.zones.length<want&&(g.nz-=dt)<=0){const ids=['red','red','bus','gate'];if(g.n>1)ids.push('pot','pot');const have=g.zones.map(z=>z.id),gz=g.bias?.zone;const o=gz&&!have.includes(gz)?[gz]:ids.filter(i=>i==='red'||!have.includes(i));addZone(g,o[Math.floor(g.r(3,g.zi)*o.length)]);g.nz=.5}
   for(const c of g.cars){
-    if(c.st!=='rev'){c.t+=dt;towed(g,c);continue}
+    if(c.st!=='rev'){c.t+=dt;towed(g,c,dt);continue}
     const ox=c.x,oy=c.y;
     if(c.hold>0){c.hold-=dt;if(c.hold<=0){c.red=0;c.back=.45;c.faked=1}}
     else if(c.back>0){c.back-=dt;c.x+=Math.sin(c.a)*170*dt;c.y-=Math.cos(c.a)*170*dt}
@@ -203,11 +218,12 @@ function step(g,dt,mx,my){
     if(c.red&&c.rem<=0&&!(c.hold>0)){
       c.x=c.tx;c.y=c.ty;c.a=Math.round(c.a/Math.PI)*Math.PI;c.t=0;
       const other=g.cars.find(o=>o!==c&&(o.st==='stop'||o.st==='tick')&&o.t<1.5&&!o.gone&&inter(c.x,c.y,c.k.w,c.k.h,o.x,o.y,o.k.w,o.k.h)>.3);
+      if(hits(g,c)&&!g.safe&&g.kind===3&&g.elec>=1){g.elec=0;g.safe=.5;g.zap=(g.zap||0)+1;g.tow++;g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);g.fee+=ZAP;c.st='bang';c.gone=1;g.ev.push(['zap',c]);continue}
       if(hits(g,c)&&!g.safe){c.st='in';if(g.tut===2)g.life--;g.chain=0;g.safe=1.8;g.ev.push(['caught',c]);if(c.id==='tower')got(g,'karma');if(g.life<=0){g.over={id:c.id,name:c.k.name,car:c};return}continue}
       const late=c.out!=null&&c.out<.2,z=zoneAt(g,c.x,c.y,c.k);let v=0,why='',st='stop';
       if(other){other.gone=c.gone=1;st='bang';other.st='bang';other.t=0;v=CRASH;why='追撞！';g.crash++;if(c.id==='moto'&&other.id==='moto')got(g,'moto_crash');if(c.id==='newbie'||other.id==='newbie')got(g,'newbie_crash');if(c.id==='van'||other.id==='van')got(g,'van_crash');g.tow+=other.tk?1:2}
-      else if(z){z.used=1;st='tick';c.tk=1;if(g.tut===1){g.tut=2;g.t=0;g.next=1.3;g.nt=13;g.nz=0}v=z.k.v;why=z.k.name;if(c.id==='tower'){v=IRONY;why='拖吊車被拖吊';g.irony++;got(g,'tower');g.next=Math.max(g.next,g.t+2.4);g.moto=0}g.zn[z.id]=(g.zn[z.id]||0)+1;const dx=c.id+'_'+z.id;if(dexOf(dx))got(g,dx);c.z=z;g.tow++;if(c.id!=='tower')c.ride=pickRide(g,c)}
-      if(why){g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);v*=1+.25*Math.min(4,g.chain-1);if(late){v*=1.5;g.late++}v=Math.round(v/50)*50;if(g.duel&&g.tut===2&&g.t===0)v=0}else g.chain=0;
+      else if(z){z.n=(z.n||0)+1;z.used=g.kind!==4||z.n>1;st='tick';c.tk=1;if(g.tut===1){g.tut=2;g.t=0;g.next=1.3;g.nt=13;g.nz=0}v=z.k.v;why=z.k.name;if(c.id==='tower'){v=IRONY;why='拖吊車被拖吊';g.irony++;got(g,'tower');g.next=Math.max(g.next,g.t+2.4);g.moto=0}g.zn[z.id]=(g.zn[z.id]||0)+1;const dx=c.id+'_'+z.id;if(dexOf(dx))got(g,dx);c.z=z;g.tow++;if(c.id!=='tower')c.ride=pickRide(g,c)}
+      if(why){g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);v*=1+.25*Math.min(4,g.chain-1);if(late){v*=1.5;g.late++}v=Math.round(v*g.k.mul/50)*50;if(g.duel&&g.tut===2&&g.t===0)v=0}else g.chain=0;
       c.st=st;c.late=late;g.fee+=v;g.ev.push(['land',c,v,why]);
     }
   }
@@ -218,7 +234,7 @@ const DEX=[
   {id:'suv_red',hint:'騙休旅車停紅線',say:['我讓休旅車','「停一下」停到被拖走'],car:'suv',zone:'red'},
   {id:'tower',hint:'騙拖吊車違停',say:['我讓拖吊車','被拖吊車拖走了'],car:'tower'},
   {id:'taxi_bus',hint:'騙計程車停公車站',say:['我讓計程車','跑去跟公車搶站牌'],car:'taxi',zone:'bus'},
-  {id:'whip',hint:'讓被拖走的車甩尾掃到別台',say:['我讓被拖走的車','甩尾掃到別台車']},
+  {id:'whip',hint:'站對邊，讓被拖的車甩到別台',say:['我把別人的車','當保齡球打']},
   {id:'newbie_gate',hint:'騙新手擋住車庫',say:['我讓新手','擋住別人家車庫'],car:'newbie',zone:'gate'},
   {id:'moto_crash',hint:'讓外送機車自己互撞',say:['我讓外送機車','自己撞成一團'],car:'moto'},
   {id:'truck2',hint:'讓垃圾車一次收走兩台',say:['我讓垃圾車','一次收走兩台車']},
@@ -257,13 +273,13 @@ if(GC&&online){const e=document.createElement('script');e.async=true;e.src='http
 const BASE='https://steve120888.github.io/slot-runs/',b36=n=>Math.max(0,Math.round(n)).toString(36),yen=n=>n.toLocaleString('en-US'),nick=s=>String(s||'').replace(/[\u0000-\u001f<>&"'\/\\:.]/g,'').trim().slice(0,8);
 let me=nick(store.get('slot3.name','')),duel=null,beat=0;
 // d＝seed.目標.總分÷50.每 5 秒的加分；連結可以被手動改，所以只拿來跟朋友玩
-function readDuel(){try{const q=new URLSearchParams(location.search),p=(q.get('d')||'').split('.');if(p.length<3)return null;const n=p.map((v,i)=>i<3?parseInt(v,36):0);if(n.slice(0,3).some(v=>!(v>=0&&v<2**31)))return null;let a=0;const score=Math.min(n[2]*50,9999950),tl=(p[3]||'').split('-').slice(0,60).map(v=>a=Math.min(score,a+(parseInt(v,36)||0)*50));return{seed:n[0],bias:DEX[n[1]-1]||null,score,tl:p[3]?tl:[],name:nick(q.get('n'))||'朋友'}}catch{return null}}
-const packDuel=()=>{let a=0;return BASE+'?d='+[b36(g.seed),b36(g.bias0?DEX.indexOf(g.bias0)+1:0),b36(g.fee/50),g.tl.map(v=>{const d=v-a;a=v;return b36(d/50)}).join('-')].join('.')+(me?'&n='+encodeURIComponent(me):'')};
+function readDuel(){try{const q=new URLSearchParams(location.search),p=(q.get('d')||'').split('.');if(p.length<3)return null;const n=p.map((v,i)=>i<3?parseInt(v,36):0);if(n.slice(0,3).some(v=>!(v>=0&&v<2**31)))return null;let a=0;const score=Math.min(n[2]*50,9999950),tl=(p[3]||'').split('-').slice(0,60).map(v=>a=Math.min(score,a+(parseInt(v,36)||0)*50));return{seed:n[0],bias:DEX[n[1]-1]||null,score,tl:p[3]?tl:[],name:nick(q.get('n'))||'朋友',kind:clamp(parseInt(p[4])||0,0,4)}}catch{return null}}
+const packDuel=()=>{let a=0;return BASE+'?d='+[b36(g.seed),b36(g.bias0?DEX.indexOf(g.bias0)+1:0),b36(g.fee/50),g.tl.map(v=>{const d=v-a;a=v;return b36(d/50)}).join('-'),g.kind].join('.')+(me?'&n='+encodeURIComponent(me):'')};
 const rival=t=>{const k=Math.floor(t/5);if(k>=duel.tl.length)return duel.score;const a=k?duel.tl[k-1]:0;return Math.round((a+(duel.tl[k]-a)*(t/5-k))/50)*50};
 duel=readDuel();
 const dare=online?dexOf(new URLSearchParams(location.search).get('e')):null;
 const nextGoal=()=>dare&&!dex.includes(dare.id)?dare:DEX.find(d=>!dex.includes(d.id))||null;
-if(duel){$('vs').hidden=false;$('vs').textContent=`${duel.name} 開了 ${yen(duel.score)} 元罰單。同一批車，你騙得贏嗎？`;$('go').textContent='接受挑戰'}
+if(duel){$('vs').hidden=false;$('vs').textContent=`${duel.name} 用${SLOT[duel.kind].name}開了 ${yen(duel.score)} 元罰單。同一批車，你騙得贏嗎？`;$('go').textContent='接受挑戰'}
 else if(dare){$('vs').hidden=false;$('vs').textContent=dare.say.join('').replace(/^我/,'你朋友')+'。換你試試！'}
 else if(dex.length){$('vs').hidden=false;$('vs').textContent=dex.length<DEX.length?`圖鑑 ${dex.length}／${DEX.length}，還有 ${DEX.length-dex.length} 種沒看過`:'圖鑑全滿，你是傳說的停車格'}
 
@@ -293,23 +309,27 @@ function carArt(c,k,col,a,blink,sc=1){ // 車尾朝下
   for(const x of[-1,1])rr(c,x*(w/2-14)-8,h/2-9,16,8,3,blink?'#fff':'#ff5a4e');
   c.restore();
 }
-const SKIN=[['原味',0],['墨鏡',3],['工地帽',6],['三角錐',9],['皇冠',12],['黃金格',14]];
-let skin=clamp(+store.get('slot3.skin',0)||0,0,5);
-function hat(c,k){if(k===1){for(const x of[-18,18])rr(c,x-17,-60,34,19,8,'#14181c');rr(c,-6,-56,12,5,2,'#14181c');for(const x of[-18,18])rr(c,x-11,-56,9,4,2,'#ffffff99')}
-  if(k===2){c.beginPath();c.arc(0,-60,31,Math.PI,0);c.fillStyle='#ffb300';c.fill();rr(c,-40,-64,80,10,5,'#ffb300');rr(c,-5,-93,10,30,4,'#fff3c4')}
-  if(k===3){c.beginPath();c.moveTo(-26,-62);c.lineTo(-6,-116);c.lineTo(6,-116);c.lineTo(26,-62);c.fillStyle='#ff6a1f';c.fill();c.beginPath();c.moveTo(-19,-80);c.lineTo(-13,-96);c.lineTo(13,-96);c.lineTo(19,-80);c.fillStyle='#fff';c.fill();rr(c,-38,-68,76,10,4,'#ff6a1f')}
-  if(k>3){c.beginPath();for(const[x,y]of[[-32,-60],[-36,-96],[-17,-78],[0,-104],[17,-78],[36,-96],[32,-60]])c.lineTo(x,y);c.fillStyle='#ffd21f';c.fill();c.strokeStyle='#14181c';c.lineWidth=3;c.stroke();for(const x of[-18,0,18]){c.beginPath();c.arc(x,-68,4,0,7);c.fillStyle='#e5262b';c.fill()}}}
-function slotArt(c,{sk=skin,t=0,run=0,scared=0,sly=0,dead=0,look=[0,3],sq=0}={}){const red=0;
-  const w=86,h=128,line=sk===5?'#ffd21f':'#fff';c.save();c.scale(1+sq*.22,1-sq*.18);
-  if(!dead)for(const[x,s]of[[-20,0],[20,Math.PI]]){const k=Math.sin(t*24+s)*9*run;rr(c,x-8,h/2-4+k,16,20,7,line)}
-  rr(c,-w/2,-h/2,w,h,4,red?'#ff3b3040':sk===5?'#ffd21f55':'#ffffff2e');c.strokeStyle=line;c.lineWidth=9;c.strokeRect(-w/2,-h/2,w,h);
+let skin=clamp(+store.get('slot3.skin',0)||0,0,4);if(dex.length<SLOT[skin].need)skin=0;
+const EDGE=['#fff','#fff','#58b0ff','#46e07a','#ffc21a'],FILL=['#ffffff2e','#ffffff2e','#1c6fd666','#1fae5355','#ffb30044'];
+function bolt(c,x,y,k,col){c.save();c.translate(x,y);c.scale(k,k);c.beginPath();for(const[a,b]of[[4,-20],[-13,4],[-2,4],[-5,20],[13,-5],[2,-5]])c.lineTo(a,b);c.closePath();c.strokeStyle='#14181c';c.lineWidth=5;c.lineJoin='round';c.stroke();c.fillStyle=col;c.fill();c.restore()}
+function slotArt(c,{sk=g.kind,t=0,run=0,scared=0,sly=0,dead=0,look=[0,3],sq=0,elec=1,meter=0,side=1}={}){
+  const w=SLOT[sk].w/.7,h=SLOT[sk].h/.792,line=EDGE[sk],T=h/2,f=sk===1?.78:1,fy=sk===4?-28:sk===1?-4:0;c.save();c.scale(1+sq*.22,1-sq*.18);
+  if(sk===3){c.beginPath();c.moveTo(w/2-6,T-6);c.bezierCurveTo(w/2+34,T+6,w/2-26,T+26+Math.sin(t*9)*6*run,w/2+14,T+36);c.strokeStyle='#14181c';c.lineWidth=6;c.stroke();rr(c,w/2+8,T+28,20,16,4,'#46e07a');c.fillStyle='#14181c';c.fillRect(w/2+28,T+31,8,3);c.fillRect(w/2+28,T+38,8,3)}
+  if(!dead)for(const[x,s]of[[-20,0],[20,Math.PI]]){const k=Math.sin(t*24+s)*9*run;if(sk===1){c.beginPath();c.arc(x,T+8+k*.4,12,0,7);c.fillStyle='#14181c';c.fill();c.beginPath();c.arc(x,T+8+k*.4,5,0,7);c.fillStyle='#c9d0d6';c.fill()}else rr(c,x-8,T-4+k,16,20,7,line)}
+  if(sk===1)for(const q of[-1,1]){c.beginPath();c.moveTo(q*14,-T);c.lineTo(q*34,-T-20);c.strokeStyle='#14181c';c.lineWidth=6;c.stroke();c.beginPath();c.ellipse(q*38,-T-25,12,9,q*.3,0,7);c.fillStyle='#14181c';c.fill();c.beginPath();c.ellipse(q*38,-T-25,8,5,q*.3,0,7);c.fillStyle='#bfe6ff';c.fill()}
+  if(sk===3&&elec>=1&&!dead){rr(c,-w/2-9,-T-9,w+18,h+18,12,'#fff35c'+(t*8%2<1?'88':'44'))}
+  rr(c,-w/2,-T,w,h,4,FILL[sk]);c.strokeStyle=line;c.lineWidth=9;c.strokeRect(-w/2,-T,w,h);
+  if(sk===2){const e=side*w/2;rr(c,e-4,-T+10,9,h-16,3,'#5b646b');rr(c,e-29,-T-34,58,46,9,'#14181c');rr(c,e-24,-T-29,48,25,5,'#0a3b1c');c.fillStyle='#5dff8e';c.font=F(meter>999?17:20);c.textAlign='center';c.fillText(meter||'$',e,-T-9)}
+  if(sk===3){const y=T-24;rr(c,-26,y-8,52,17,5,'#14181c');rr(c,-23,y-5,46*clamp(elec,.06,1),11,3,elec>=1?'#fff35c':'#46e07a');if(elec>=1)bolt(c,0,-T-4,1.15,'#fff35c')}
+  if(sk===4){rr(c,-34,T-54,34,30,3,'#c98a4b');rr(c,2,T-48,32,24,3,'#b5763a');rr(c,-16,T-82,34,28,3,'#dba463');c.fillStyle='#fff3c4';c.fillRect(-20,T-54,6,30);c.fillRect(15,T-48,6,24);c.fillRect(-2,T-82,6,28);c.fillStyle='#ffc21a';c.font=F(17);c.textAlign='center';c.fillText('卸貨',0,T-8)}
+  c.save();c.translate(0,fy);c.scale(f,f);
   for(const x of[-18,18]){c.beginPath();c.ellipse(x,-16,15,scared?19:16,0,0,7);c.fillStyle='#fff';c.fill();
     if(dead){c.strokeStyle='#14181c';c.lineWidth=4;c.beginPath();c.moveTo(x-6,-22);c.lineTo(x+6,-10);c.moveTo(x+6,-22);c.lineTo(x-6,-10);c.stroke()}
     else{c.beginPath();c.arc(x+look[0],-16+look[1],scared?5:7,0,7);c.fillStyle='#14181c';c.fill()}}
   c.beginPath();if(scared||dead){c.ellipse(0,16,10,13,0,0,7);c.fillStyle='#14181c';c.fill()}else{c.arc(0,8,12,.2,Math.PI-.2);c.strokeStyle='#fff';c.lineWidth=4;c.stroke()}
   if(sly&&!scared&&!dead){c.fillStyle='#14181c';for(const x of[-18,18]){c.save();c.translate(x,-30);c.rotate(x<0?.35:-.35);c.fillRect(-17,-4,34,8);c.restore()}}
   if(scared&&!dead)for(const x of[-36,36]){c.beginPath();c.ellipse(x,-40+(t*70%22),4,7,0,0,7);c.fillStyle='#8ed6ff';c.fill()}
-  hat(c,sk);c.restore();
+  c.restore();c.restore();
 }
 function bubble(txt,x,y){ctx.font=F(17,700);const w=ctx.measureText(txt).width+22;x=clamp(x,w/2+4,W-w/2-4);rr(ctx,x-w/2,y-20,w,32,10,'#fff');ctx.fillStyle='#14181c';ctx.textAlign='center';ctx.fillText(txt,x,y+2)}
 function out(txt,x,y,n,col){ctx.font=F(n);ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=n*.26;ctx.strokeStyle='#14181c';ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y)}
@@ -340,7 +360,7 @@ function draw(now){
   const lead=revs.filter(c=>c.red).pop(),foll=revs.filter(c=>!c.red).pop();
   for(const c of revs){if(c.red?false:c!==foll||lead)continue;const w=c.k.w+10,h=c.k.h+10;ctx.save();ctx.setLineDash(c.red?[]:[12,9]);ctx.lineWidth=c.red?(c===lead?7:3):3;ctx.strokeStyle=c.red?'#ff2a20':'#ffd21f';if(c.red&&c===lead){ctx.fillStyle='#ff2a2055';ctx.fillRect(c.tx-w/2,c.ty-h/2,w,h)}ctx.strokeRect(c.tx-w/2,c.ty-h/2,w,h);if(c===lead&&!(c.hold>0)){const m=1+Math.max(0,c.rem)/c.lock*.9;ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeRect(c.tx-w*m/2,c.ty-h*m/2,w*m,h*m)}ctx.restore()}
   const danger=!!rev&&rev.red&&hits(g,rev);
-  if(!g.safe||g.over||t*12%2<1){ctx.save();ctx.translate(g.x,g.y);if(!calm)ctx.rotate(clamp(g.vx/1800,-.25,.25)+(g.over?0:Math.sin(t*24)*.025));ctx.scale(.7*(fx||1),.8*.99);let lk=[0,3];if(rev){const a=Math.atan2(rev.y-g.y,rev.x-g.x);lk=[Math.cos(a)*6,Math.sin(a)*6]}slotArt(ctx,{t,run:g.over||calm?0:1,scared:danger,sly:!!here,dead:!!g.over,look:lk,sq:squash});ctx.restore()}
+  if(!g.safe||g.over||t*12%2<1){ctx.save();ctx.translate(g.x,g.y);if(!calm)ctx.rotate(clamp(g.vx/1800,-.25,.25)+(g.over?0:Math.sin(t*24)*.025));ctx.scale(.7*(fx||1),.8*.99);let lk=[0,3];if(rev){const a=Math.atan2(rev.y-g.y,rev.x-g.x);lk=[Math.cos(a)*6,Math.sin(a)*6]}slotArt(ctx,{t,run:g.over||calm?0:1,scared:danger&&!(g.kind===3&&g.elec>=1),sly:!!here||(g.kind===3&&g.elec>=1),elec:g.elec,meter:g.meter,side:rev&&rev.x>g.x?-1:1,dead:!!g.over,look:lk,sq:squash});ctx.restore()}
   for(const c of[...g.cars].sort((a,b)=>a.y-b.y)){
     let y=c.y,x=c.x,a=c.a;c.col??=c.id==='taxi'?'#ffd21f':c.id==='newbie'?'#f3a6c0':c.id==='van'?'#2f6fb3':pick(COLS);
     if(c.st==='tick'){const tw=c.id==='tower',p=rideP(c);if(p>0&&!c.mk){c.mk=1;marks.push({t,x:c.x,y:c.y+scroll,a:(c.x*7+c.y*3)%10/10-.5});if(marks.length>3)marks.shift();if(c.ride==='wild'&&mode==='play')beep(1500,.5,.035,'sawtooth',700)}if(p>-.45){const up=rideUp(c),ty=c.y-c.k.h/2-44-(p<0?-p*900:0)-up;y-=up;for(let i=tw?2:0;i>=0;i--)towArt(x+(tw?Math.sin(t*9+i)*4:0),ty-i*92)}}
@@ -348,7 +368,8 @@ function draw(now){
     if(c.st==='stop'){const k=Math.max(0,c.t-.8);y-=k*k*1300}
     if(c.st==='in'){const k=Math.max(0,c.t-.5);if(!g.over)y-=k*k*1500}
     if(c.st==='bang'){a+=c.t*3*(c.gone&&c.x<195?-1:1);ctx.globalAlpha=clamp(1-c.t*1.2,0,1);y-=c.t*140}
-    const sw=calm?swing(c)*.4:swing(c);ctx.save();ctx.translate(x,y);if(sw){ctx.translate(0,-c.k.h/2);ctx.rotate(sw);ctx.translate(0,c.k.h/2);if(!calm&&Math.random()<.35)bits.push({x:x-Math.sin(sw)*c.k.h*.8,y:y+c.k.h*.3,vx:0,vy:-60,s:7+Math.random()*8,t:.35,c:'#d8dde0'})}if(c.id==='tower'){ctx.save();ctx.rotate(a);towArt(0,0);ctx.restore()}else carArt(ctx,c.id,c.col,a+(c.hold>0?Math.sin(t*40)*.04:0),c.st==='rev'&&t*9%2<1,c.id==='van'?.54:SC(c.id));
+    const sw=swing(c),rp=rope(c);if(c.st==='tick'&&c.ride==='wild'&&!c.hit&&rideP(c)>-.6&&rideP(c)<.4&&Math.abs(g.x-c.x)>20){const q=Math.sign(g.x-c.x);for(let i=0;i<3;i++){ctx.save();ctx.translate(c.x+q*(48+i*24),c.y+18);ctx.scale(q,1);ctx.globalAlpha=(t*7-i)%3<1?1:.35;ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-7,-15);ctx.lineTo(-7,15);ctx.closePath();ctx.lineWidth=5;ctx.strokeStyle='#14181c';ctx.stroke();ctx.fillStyle='#ffd21f';ctx.fill();ctx.restore()}}
+    ctx.save();ctx.translate(x,y);if(c.ride==='wild'&&(sw||rp)){ctx.translate(0,-c.k.h/2);ctx.rotate(sw);ctx.fillStyle='#14181c';ctx.fillRect(-3,-6,6,rp+12);ctx.translate(0,c.k.h/2+rp);if(!calm&&Math.random()<.35)bits.push({x:x-Math.sin(sw)*(c.k.h*.8+rp),y:y+c.k.h*.3,vx:0,vy:-60,s:7+Math.random()*8,t:.35,c:'#d8dde0'})}if(c.id==='tower'){ctx.save();ctx.rotate(a);towArt(0,0);ctx.restore()}else carArt(ctx,c.id,c.col,a+(c.hold>0?Math.sin(t*40)*.04:0),c.st==='rev'&&t*9%2<1,c.id==='van'?.54:SC(c.id));
     if(c.st==='tick'&&c.t>.12){const k=1+Math.max(0,.3-c.t)*5;ctx.rotate(-.18);ctx.scale(k,k);rr(ctx,-32,-19,64,38,6,'#fff');ctx.strokeStyle='#e5262b';ctx.lineWidth=5;ctx.strokeRect(-28,-15,56,30);ctx.fillStyle='#e5262b';ctx.font=F(23);ctx.textAlign='center';ctx.fillText('違停',0,8)}
     ctx.restore();ctx.globalAlpha=1;
     if(c.st==='tick'){const cx=c.x>195?-1:1;if(c.z.id==='pot'&&c.t<1.7)auntie(c.x+cx*62,c.y,t);if(c.t>1.2)man(c.x+cx*14,y+c.k.h/2+34+(c.t-1.2)*26,t,['#e0457b','#2f8a46','#2f6fb3'][Math.floor(c.y)%3])}}
@@ -357,6 +378,7 @@ function draw(now){
   for(const c of g.cars){if(c.st==='in')talk(5,c.k.end,c.x,c.y-74);else if(c.hold>0||c.back>0)talk(1,'等等，我喬一下',c.x,c.y+66);
     else if(c.st==='tick'){const p=c.id==='tower'?4:3;if(c.t>.2&&c.t<1.25)talk(p,c.say,c.x,Math.min(H-20,c.y+c.k.h/2+22));else if(c.t>=1.25&&c.t<2&&(c.ride==='wild'||c.id==='tower'||c.z.id==='pot'||g.t<15||mode==='start'))talk(p-1,c.z.id==='pot'?'夭壽喔！我的花！':'欸欸欸！我的車！',c.x,c.y+c.k.h/2+84-(c.t-1.2)**2*700)}
     else if(c.st==='stop'&&c.t>.2&&c.t<1&&g.t<30)talk(0,c.say,c.x,Math.min(H-20,c.y+c.k.h/2+22))}
+  if(mode==='play'&&g.kind===2&&g.meter>=300){const c=g.cars.find(c=>c.st==='rev'&&!(c.hold>0||c.back>0));if(c)talk(2,'我還沒停欸！',c.x,c.y+66)}
   const loud=pops.some(p=>p.t>.35&&p.n>=30)||photo;
   if(say&&!(say[0]<4&&(loud||g.truck||(mode==='play'&&g.t>20&&g.cars.some(c=>c.red&&c.st==='rev')))))bubble(say[1],say[2],say[3]);
   if(photo)shotArt(photo);
@@ -397,10 +419,14 @@ function on([e,c,v,why]){
   if(e==='sweep'){shake=12;pops=[];pops.push({s:'被垃圾車收走！',s2:'+1000',x:195,y:clamp(c.y,170,H-170),n:32,c:'#ffd21f',t:1});spray(c.x,c.y,18,['#ffd21f','#fff','#5b646b']);beep(110,.25,.12,'sawtooth',50);buzz(40)}
   if(e==='speed'){pops=[];photo={t:1.6,id:c.id,col:c.col,x:g.x<195?308:82};flash=Math.max(flash,.55);beep(2200,.05,.07);setTimeout(()=>beep(1700,.09,.06),70);buzz(25)}
   if(e==='whip'){shake=13;slow=.12;pops=[];pops.push({s:'甩尾掃到！',s2:'+800',x:195,y:clamp(c.y-60,170,H-170),n:36,c:'#ff5a3c',t:1.1});spray(c.x,c.y,20,['#ffd21f','#fff','#ff5a3c']);beep(160,.25,.12,'sawtooth',60);buzz([25,20,40])}
+  if(e==='strike'){shake=18;slow=.22;flash=Math.max(flash,.35);pops=[];pops.push({s:'全倒！',s2:'+3800',x:195,y:clamp(c.y-60,190,H-170),n:64,c:'#ffd21f',t:1.4});spray(c.x,c.y,34,['#ffd21f','#fff','#ff5a3c']);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,.07,'square'),i*80));buzz([40,30,80])}
+  if(e==='zap'){shake=15;slow=.16;flash=Math.max(flash,.4);pops=[];pops.push({s:'電到跳起來！',s2:'+1500',x:195,y:clamp(c.y-90,170,H-170),n:38,c:'#fff35c',t:1.1});spray(c.x,c.y,26,['#fff35c','#fff','#46e07a']);beep(90,.35,.13,'sawtooth',900);buzz([20,15,20,15,60])}
+  if(e==='full'){beep(880,.09,.05,'triangle');setTimeout(()=>beep(1320,.14,.05,'triangle'),90);if(!g.told3){g.told3=1;banner={s:'充飽了！別躲，電他',t:2}}}
+  if(e==='meter'){beep(1500+Math.min(900,g.meter/2),.03,.025,'square')}
   if(e==='bag')pops.push({s:'你不是可回收的',x:195,y:clamp(g.y-90,150,H-150),n:26,c:'#fff',t:1.2});
   if(e==='lock')beep(1300,.1,.05);
   if(e==='dex'){if(!dex.includes(c)){dex.push(c);fresh.push(c);store.set('slot3.dex',JSON.stringify(dex));if(!duel)banner={s:'圖鑑 +1　'+dexOf(c).say.join('').replace(/^我讓/,''),t:2.6,dex:1};setTimeout(()=>[784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.16,.06,'triangle'),i*90)),250)}if(g.goal?.id===c)g.goal=nextGoal()}
-  if(e==='hi'&&!banner?.dex&&!duel)banner={s:c,t:2};
+  if(e==='hi'&&(v||(!banner?.dex&&!duel)))banner={s:c,t:2};
   if(e==='land'){if(why&&g.tow===1&&g.crash===0&&!g.told){g.told=1;track('first-ticket')}
     const px=clamp(c.x,120,270),py=clamp(c.y-86,150,H-160);
     if(!why){c.say=pick(LOST);g.miss=1;beep(400,.08,.03,'triangle');return}
@@ -411,11 +437,11 @@ function on([e,c,v,why]){
   }
   if(e==='caught'){lives();shake=18;flash=.45;beep(150,.45,.13,'sawtooth',50);buzz([60,40,100]);spray(g.x,g.y,14,['#fff','#ff2a20']);if(g.tut<2){g.miss=1;banner={s:'這次不算！框變紅就要閃',t:1.8}}else if(g.life>0)banner={s:g.life===1?'被停走了，剩最後一條命':'被停走了，剩 2 條命',t:1.5};else finish()}
 }
-function begin(){wake();paused=false;g=newGame(H,duel?.seed);g.duel=!!duel;beat=0;fresh=[];photo=null;marks=[];shown={};g.goal=nextGoal();g.bias=g.bias0=duel?duel.bias:g.goal;if(dex.includes('suv_red')){g.tut=2;g.next=.7;g.nt=13}pops=[];bits=[];banner=null;acc=0;mx=my=0;drag=null;for(const k in key)key[k]=0;mode='play';lives();$('start').hidden=$('end').hidden=true;$('fee').textContent=0;document.activeElement?.blur()}
+function begin(){wake();paused=false;g=newGame(H,duel?.seed,duel?duel.kind:skin);g.duel=!!duel;beat=0;fresh=[];photo=null;marks=[];shown={};g.goal=nextGoal();g.bias=g.bias0=duel?duel.bias:g.goal;if(dex.includes('suv_red')){g.tut=2;g.next=.7;g.nt=13}pops=[];bits=[];banner=null;acc=0;mx=my=0;drag=null;for(const k in key)key[k]=0;mode='play';lives();$('start').hidden=$('end').hidden=true;$('fee').textContent=0;document.activeElement?.blur()}
 // 結算圖：4:5，直接長按就能存
 function stamp(){ctx.save();ctx.rotate(-.2);rr(ctx,-32,-19,64,38,6,'#fff');ctx.strokeStyle='#e5262b';ctx.lineWidth=5;ctx.strokeRect(-28,-15,56,30);ctx.fillStyle='#e5262b';ctx.font=F(23);ctx.textAlign='center';ctx.fillText('違停',0,8);ctx.restore()}
 function scene(id){ // 原點在畫面中央，約 430×190
-  const at=(x,y,a,f)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);f();ctx.restore()},me=(x,o={sly:1,look:[-6,2]})=>at(x,2,.08,()=>slotArt(ctx,o)),
+  const at=(x,y,a,f)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);f();ctx.restore()},me=(x,o={sly:1,look:[-6,2]})=>at(x,g.kind===4?0:6,.08,()=>{const q=g.kind===4?.82:1;ctx.scale(q,q);slotArt(ctx,{meter:900,...o})}),
     V=(k,col,x,y,a,m=1)=>at(x,y,a,()=>carArt(ctx,k,col,0,0,m)),zone=(z,x,w=92)=>zoneArt({id:z,x,y:0,t:1,life:99,k:{...ZONE[z],w,h:150}},false,0),
     boom=(x,y)=>[['#ffd21f',40],['#ff5a3c',28],['#fff',15]].forEach(([c,R])=>{ctx.beginPath();for(let i=0;i<18;i++){const q=i%2?R*.55:R;ctx.lineTo(x+Math.cos(i*.349)*q,y+Math.sin(i*.349)*q)}ctx.fillStyle=c;ctx.fill()}),T=1.2;
   if(id==='tower'){for(const x of[-172,-78,16])at(x,6,-Math.PI/2,()=>towArt(0,0));at(16,6,0,stamp);me(136)}
@@ -445,13 +471,13 @@ function card(best,type,solo){
 function finish(){
   mode='end';track('end-'+g.over.id);track('dex-'+String(dex.length).padStart(2,'0'));const rec=g.fee>best;if(rec){best=g.fee;store.set('slot3.best',best)}
   const top=dexOf(FUN.find(i=>g.got.includes(i))),type=typeOf(g),goal=nextGoal();
-  const had=SKIN.filter(k=>k[1]<=dex.length-fresh.length).length,now=SKIN.filter(k=>k[1]<=dex.length).length,up=SKIN[now];
+  const had=SLOT.filter(k=>k.need<=dex.length-fresh.length).length,now=SLOT.filter(k=>k.need<=dex.length).length,up=SLOT[now];
   if(now>had){skin=now-1;store.set('slot3.skin',skin)}
-  $('tip').textContent=now>had?`解鎖新造型：${SKIN[now-1][0]}！已經幫你換上`:rec?'罰單新紀錄！':fresh.length?`這局新增 ${fresh.length} 個圖鑑！`:'長按圖片可以存起來';
+  $('tip').textContent=now>had?`解鎖${SLOT[now-1].name}！下一局直接用：${SLOT[now-1].tip}`:rec?'罰單新紀錄！':fresh.length?`這局新增 ${fresh.length} 個圖鑑！`:'長按圖片可以存起來';
   const N=$('next'),put=(a,b)=>{const m=document.createElement('small');m.textContent=a;N.replaceChildren(m,b)};
-  $('quit').hidden=!duel;$('again').textContent=duel?'再比一次':'再騙一次';$('send').textContent='跟朋友單挑';
+  $('quit').hidden=!duel;$('again').textContent=duel?'再比一次':'再騙一次';$('send').textContent='跟朋友單挑';$('open').textContent=dex.length<3?'圖鑑':'換車格';
   if(duel){const d=g.fee-duel.score;track(d>0?'duel-win':'duel-lose');put(`你 ${yen(g.fee)}　${duel.name} ${yen(duel.score)}`,d>0?`你贏了 ${yen(d)} 元！`:d<0?`差 ${yen(-d)} 元就追上了`:'平手！再來一次');if(d>0)$('send').textContent='傳戰帖嗆回去'}
-  else put(`圖鑑 ${dex.length}／${DEX.length}`+(up?`，再 ${up[1]-dex.length} 個解鎖「${up[0]}」`:''),goal?goal.hint:'全部收集完了！');
+  else put(`圖鑑 ${dex.length}／${DEX.length}`+(up?`，再 ${up.need-dex.length} 個解鎖「${up.name}」`:''),goal?goal.hint:'全部收集完了！');
   const say=(top?top.say.join('')+'。\n':'')+`我害 ${g.tow} 台車被拖吊，罰單 ${yen(g.fee)} 元。\n同一批車，你騙得贏我嗎？`;
   $('send').onclick=()=>sheet({h:'傳戰帖給朋友',p:'朋友點開會遇到同一批車，邊玩邊看得到你的分數。',say,url:packDuel,name:1,src:()=>$('shot').src});
   setTimeout(()=>{const src=card(top,type);$('shot').src=src;$('shot').alt=say;$('end').hidden=false},850);
@@ -469,16 +495,16 @@ $('cp').onclick=()=>{const t=S0.say+'\n'+S0.url();(navigator.clipboard?navigator
 $('shut').onclick=()=>$('sheet').hidden=true;
 $('quit').onclick=()=>{duel=null;track('again');begin()};
 // ── 圖鑑：看得到圖的收集冊，沒拿到的只有剪影
-const thumb=(id,ok,w=320,h=150)=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const x=c.getContext('2d'),keep=ctx;x.scale(2,2);x.translate(w/2,h/2);x.scale(w/440,w/440);ctx=x;try{scene(id)}finally{ctx=keep}
+const thumb=(id,ok,w=320,h=150)=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const x=c.getContext('2d'),keep=ctx;x.scale(2,2);x.translate(w/2,h/2);x.scale(w/440,w/440);ctx=x;const kd=g.kind;g.kind=0;try{scene(id)}finally{ctx=keep;g.kind=kd}
   if(!ok){x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#052a57';x.fillRect(0,0,c.width,c.height)}return c};
-const face=k=>{const c=document.createElement('canvas');c.width=112;c.height=136;const x=c.getContext('2d');x.translate(56,84);x.scale(.68,.68);slotArt(x,{sk:k,sly:1});return c};
-function skins(){$('skins').replaceChildren(...SKIN.map(([n,need],k)=>{const b=document.createElement('button'),ok=dex.length>=need,i=document.createElement('span');b.className=(k===skin?'on ':'')+(ok?'':'no');b.disabled=!ok;i.textContent=ok?n:`${need} 個`;b.append(face(k),i);b.setAttribute('aria-pressed',k===skin);b.onclick=()=>{skin=k;store.set('slot3.skin',k);skins()};return b}))}
+const face=k=>{const c=document.createElement('canvas');c.width=168;c.height=200;const x=c.getContext('2d');x.translate(84,k===2?116:104);const q=k===4?.86:k===1?1.15:1;x.scale(q,q);slotArt(x,{sk:k,sly:1,meter:900});return c};
+function skins(){$('skins').replaceChildren(...SLOT.map((o,k)=>{const b=document.createElement('button'),ok=dex.length>=o.need,i=document.createElement('span');b.className=(k===skin?'on ':'')+(ok?'':'no');i.textContent=ok?o.name:`${o.need} 個`;b.append(face(k),i);b.setAttribute('aria-pressed',k===skin);b.onclick=()=>{if(ok){skin=k;store.set('slot3.skin',k);skins()}$('kind').textContent=ok?`${o.name}：${o.tip}`:`${o.need} 個圖鑑解鎖：${o.tip}`};return b}));$('kind').textContent=`${SLOT[skin].name}：${SLOT[skin].tip}`}
 function look(d){const src=card(d,typeOf(g),1);$('big').src=src;$('big').alt=d.say.join('');$('one').hidden=false;$('brag').onclick=()=>sheet({h:'拿這個去嗆朋友',p:'朋友點開會看到你做了什麼，換他試試。',say:d.say.join('')+'。你做得到嗎？',url:()=>BASE+'?e='+d.id,src:()=>src})}
 $('one').onclick=e=>{if(e.target.id!=='brag'&&e.target.id!=='big')$('one').hidden=true};
 function showDex(){const goal=nextGoal();$('dexn').textContent=`違停圖鑑 ${dex.length}／${DEX.length}`;skins();
   $('list').replaceChildren(...DEX.map((d,i)=>{const ok=dex.includes(d.id),li=document.createElement('li'),b=document.createElement(ok?'button':'div'),t=document.createElement('b'),n=document.createElement('i');n.textContent=String(i+1).padStart(2,'0');t.textContent=ok?d.say[1]:d.hint;b.className='c'+(ok?' ok':'')+(d===goal?' goal':'');b.append(thumb(d.id,ok),n,t);if(ok)b.onclick=()=>look(d);li.append(b);return li}));$('dex').hidden=false}
-$('open').onclick=showDex;$('close').onclick=()=>$('dex').hidden=true;
-$('go').onclick=()=>{track('start');if(duel||dare)track('start-from-friend');begin()};let rounds=1;$('again').onclick=()=>{rounds++;track('again');if(rounds===3)track('again-3rd-round');begin()};
+$('swap').hidden=!!duel||dex.length<3;$('swap').onclick=showDex;$('open').onclick=showDex;$('close').onclick=()=>$('dex').hidden=true;
+$('go').onclick=()=>{track('start');track('slot-'+(duel?duel.kind:skin));if(duel||dare)track('start-from-friend');begin()};let rounds=1;$('again').onclick=()=>{rounds++;track('again');if(rounds===3)track('again-3rd-round');begin()};
 for(const[i,n]of[['post','threads'],['line','line'],['fb','facebook'],['nat','native'],['pic','picture'],['cp','copy']])$(i).addEventListener('click',()=>track('share-'+n));$('open').addEventListener('click',()=>track('dex-open'));$('more').addEventListener('click',()=>track('to-master'));$('shot').addEventListener('contextmenu',()=>track('share-image'));
 function frame(n){
   let dt=last?Math.min(.05,(n-last)/1000):0;last=n;
