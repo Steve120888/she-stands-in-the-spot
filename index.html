@@ -154,10 +154,10 @@ const SLOT=[{name:'一般格',need:0,w:60,h:102,mul:1,tip:'最普通，也最會
   {name:'卸貨格',need:600000,w:70,h:144,mul:1.35,tip:'很長很難躲，一次能騙兩台'}];
 const FEE=100,ZAP=1500,FULL=12,STRIKE=3000;
 const CRASH=2000,IRONY=5000,WHIP=800,SPEED=1600;
-// 被拖走的方式：wild 甩尾（會掃到別台車）、fast 超速（會被拍照），其餘正常
+// 被拖走的方式：wild 狂甩（只是好笑）、fast 超速（會被拍照），其餘正常
 const rideP=c=>c.t-(c.id==='tower'?1.5:c.ride==='fling'?1:1.2),rideUp=c=>{const p=Math.max(0,rideP(c));return p*p*(c.id==='tower'?420:c.ride==='wild'?230:c.ride==='fast'?1500:700)};
-const rope=c=>c.ride==='wild'?Math.min(46,Math.max(0,rideP(c))*140):0,swing=c=>c.ride==='wild'?Math.sin(Math.max(0,rideP(c))*8.5)*Math.min(1.1,Math.max(0,rideP(c))*2.6):0;
-function pickRide(g,c){if(g.demo)return'wild';if(g.truck||g.cars.some(o=>o!==c&&o.ride&&o.st==='tick'))return;if(g.tow<2)return;if(g.tow>=g.nf){g.nf=1e9;return'fling'}if(!g.f1&&g.tow>4){g.f1=1;return'fast'}const q=g.r(5,g.pi++),f=g.bias?.id==='speed'?.45:.15;return q<f?'fast':undefined}
+const rope=()=>0,swing=c=>c.ride==='wild'?Math.sin(Math.max(0,rideP(c))*8.5)*Math.min(1.1,Math.max(0,rideP(c))*2.6):0;
+function pickRide(g,c){if(g.demo)return'wild';if(g.truck||g.cars.some(o=>o!==c&&o.ride&&o.st==='tick'))return;if(g.tow<2)return;if(g.tow>=g.nf){g.nf=1e9;return'fling'}if(!g.f1&&g.tow>4){g.f1=1;return'fast'}const q=g.r(5,g.pi++),f=g.bias?.id==='speed'?.45:.15;return q<f?'fast':q<f+.6&&g.cars.filter(o=>o!==c&&o.st==='rev').length<2?'wild':undefined}
 function towed(g,c){const p=rideP(c);if(c.st!=='tick'||p<=0||!c.ride)return;const up=rideUp(c);
   if(c.ride==='fast'){if(!c.shot&&(p>.5||(p>.12&&c.y-up<190))){c.shot=1;g.fee+=SPEED;g.ev.push(['speed',c]);got(g,'speed')}return}
 }
@@ -173,7 +173,7 @@ function fling(g,dt,mx){const f=g.fling,c=f.c;f.t+=dt;g.t+=dt;
       else{const p=f.pw,w=Math.abs(f.v)>1?-Math.sign(f.v):o.x<195?-1:1;o.st='bang';o.t=0;o.gone=1;o.fx=w*p*42;o.fy=-p*34;o.spin=w*(2+p*.7);f.hit++;f.best=Math.max(f.best,p);g.tow++;g.fee+=power(p);g.whip=(g.whip||0)+1;g.ev.push(['whip',o,f.hit,p]);if(f.hit===2)got(g,'whip')}}}else towed(g,o)}
   if(f.t>LAST&&!f.done){f.done=1;if(f.hit>=f.all){g.fee+=STRIKE;g.strike=(g.strike||0)+1;g.ev.push(['strike',c])}else g.ev.push(['flung',c,f.hit])}
   if(f.t>LAST+.5){g.fling=null;c.t=1e9;g.nf=g.tow+9;g.next=g.t+.7;g.nt=Math.max(g.nt,g.t+5);g.ev.push(['flend'])}
-  g.cars=g.cars.filter(o=>o.st==='pin'?o.y<g.h+90&&g.fling:o.t<({stop:1.6,tick:2.6,bang:.9,in:1.2}[o.st]??1e9))}
+  g.cars=g.cars.filter(o=>o.st==='pin'?o.y<g.h+90&&g.fling:o.t<({stop:1.6,tick:o.ride==='wild'?3.3:2.6,bang:.9,in:1.2}[o.st]??1e9))}
 
 const roll=(seed,...k)=>{let x=seed|0;for(const v of k){x=Math.imul(x^(v+0x9e37),0x85ebca6b);x^=x>>>13;x=Math.imul(x,0xc2b2ae35);x^=x>>>16}return(x>>>0)/4294967296};
 function newGame(h=700,seed=Math.floor(Math.random()*2**31),kind=0){const g={seed,kind,k:SLOT[kind],elec:0,mt:0,fling:null,nf:2,fk:0,meter:0,r:(...k)=>roll(seed,...k),zi:0,ti:0,pi:0,tl:[],bias:null,duel:false,h,top:150,bot:h-120,t:0,x:195,y:h-200,vx:0,vy:0,cars:[],zones:[],fee:0,chain:0,maxChain:0,tow:0,crash:0,life:3,safe:0,n:0,last:0,next:0,moto:0,truck:null,nt:30,swept:0,irony:0,late:0,zn:{},got:[],goal:null,seen:{},tut:0,nz:0,over:null,ev:[]};addZone(g,'red',R-31,g.top+130);return g}
@@ -392,7 +392,7 @@ function draw(now){
   if(g.truck&&g.truck.t>2)garbage(g.truck,t);
   let say=null;const talk=(p,txt,x,y)=>{if(!say||p>=say[0])say=[p,txt,x,y]};
   for(const c of g.cars){if(c.st==='in')talk(5,c.k.end,c.x,c.y-74);else if(c.hold>0||c.back>0)talk(1,'等等，我喬一下',c.x,c.y+66);
-    else if(c.st==='tick'){const p=c.id==='tower'?4:3;if(c.t>.2&&c.t<1.25)talk(p,c.say,c.x,Math.min(H-20,c.y+c.k.h/2+22));else if(c.t>=1.25&&c.t<2&&(c.ride==='wild'||c.id==='tower'||c.z.id==='pot'||g.t<15||mode==='start'))talk(p-1,c.z.id==='pot'?'夭壽喔！我的花！':'欸欸欸！我的車！',c.x,c.y+c.k.h/2+84-(c.t-1.2)**2*700)}
+    else if(c.st==='tick'){const p=c.id==='tower'?4:3;if(c.t>.2&&c.t<1.25)talk(p,c.say,c.x,Math.min(H-20,c.y+c.k.h/2+22));else if(c.t>=1.25&&c.t<2&&(c.ride==='wild'||c.id==='tower'||c.z.id==='pot'||g.t<15||mode==='start'))talk(p-1,c.z.id==='pot'?'夭壽喔！我的花！':'欸欸欸！我的車！',c.x,c.y+c.k.h/2+84-(c.t-1.2)**2*(c.ride==='wild'?230:700))}
     else if(c.st==='stop'&&c.t>.2&&c.t<1&&g.t<30)talk(0,c.say,c.x,Math.min(H-20,c.y+c.k.h/2+22))}
   if(mode==='play'&&g.kind===2&&g.meter>=300){const c=g.cars.find(c=>c.st==='rev'&&!(c.hold>0||c.back>0));if(c)talk(2,'我還沒停欸！',c.x,c.y+66)}
   const loud=pops.some(p=>p.t>.35&&p.n>=30)||photo;
@@ -454,7 +454,7 @@ function on([e,c,v,why]){
     const b=2**(Math.min(g.chain,12)/12),two=(c.late?'神閃 ':'')+`+${v}`+(g.chain>1?`　連 ${g.chain}`:'');
     if(why==='拖吊車被拖吊'){[0,1,2].forEach(i=>setTimeout(()=>beep(700+i*180,.16,.06,'square'),500+i*170))}
     if(why==='追撞！'){pops=[];slow=.2;shake=16;flash=.4;pops.push({s:why,s2:two,x:195,y:py,n:54,c:'#ff5a3c',t:1.2});spray(c.x,c.y,30,['#ffd21f','#fff','#ff5a3c','#2d3c45']);beep(120,.35,.13,'sawtooth',50);setTimeout(()=>beep(900*b,.2,.06,'triangle'),90);buzz([40,30,60])}
-    else{slow=c.late?.12:.05;shake=c.late?9:5;c.say=c.ride==='fling'?pick(['輪子打死，拖不走啦！','我方向盤有鎖，免驚']):pick(BUST[c.id]);const big=c.id==='tower';pops=[];pops.push({s:why+'！',s2:two,x:big?195:clamp(c.x,96,294),y:py,n:big?44:c.late?27:23,c:'#ffd21f',t:big?1.2:.9});spray(c.x,c.y,c.late?20:9,['#ffd21f','#fff','#e5262b']);[660,990].forEach((f,i)=>setTimeout(()=>beep(f*b,.13,.06,'triangle'),i*70));buzz(c.late?[15,25,35]:15)}
+    else{slow=c.late?.12:.05;shake=c.late?9:5;c.say=c.ride==='fling'||c.ride==='wild'?pick(['輪子打死，拖不走啦！','我方向盤有鎖，免驚']):pick(BUST[c.id]);const big=c.id==='tower';pops=[];pops.push({s:why+'！',s2:two,x:big?195:clamp(c.x,96,294),y:py,n:big?44:c.late?27:23,c:'#ffd21f',t:big?1.2:.9});spray(c.x,c.y,c.late?20:9,['#ffd21f','#fff','#e5262b']);[660,990].forEach((f,i)=>setTimeout(()=>beep(f*b,.13,.06,'triangle'),i*70));buzz(c.late?[15,25,35]:15)}
   }
   if(e==='caught'){lives();shake=18;flash=.45;beep(150,.45,.13,'sawtooth',50);buzz([60,40,100]);spray(g.x,g.y,14,['#fff','#ff2a20']);if(g.tut<2){g.miss=1;banner={s:'這次不算！框變紅就要閃',t:1.8}}else if(g.life>0)banner={s:g.life===1?'被停走了，剩最後一條命':'被停走了，剩 2 條命',t:1.5};else finish()}
 }
