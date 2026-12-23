@@ -328,6 +328,10 @@ function carArt(c,k,col,a,blink,sc=1){ // 車尾朝下
   c.restore();
 }
 let skin=clamp(+store.get('slot3.skin',0)||0,0,4);if(sum<SLOT[skin].need)skin=0;const wan=n=>n/10000+' 萬';
+const HOWTO=['','很小很好躲，罰單打七折','車子靠越近，罰單夾越多！','充飽電就別躲，電飛他們！','騙一台，會有人來併排！'];
+let knows=[];try{knows=JSON.parse(store.get('slot3.how','[]'))}catch{}if(!Array.isArray(knows))knows=[];
+const learn=k=>{if(!knows.includes(k)){knows.push(k);store.set('slot3.how',JSON.stringify(knows))}};
+function howto(){if(g.told2||g.tut<2)return;g.told2=1;if(!g.kind||knows.includes(g.kind))return;banner={s:HOWTO[g.kind],t:3.4,how:1};g.next=Math.max(g.next,g.t+1.8);if(g.kind===1)learn(1)}
 const EDGE=['#fff','#fff','#58b0ff','#46e07a','#ffc21a'],FILL=['#ffffff2e','#ffffff2e','#1c6fd666','#1fae5355','#ffb30044'];
 function bolt(c,x,y,k,col){c.save();c.translate(x,y);c.scale(k,k);c.beginPath();for(const[a,b]of[[4,-20],[-13,4],[-2,4],[-5,20],[13,-5],[2,-5]])c.lineTo(a,b);c.closePath();c.strokeStyle='#14181c';c.lineWidth=5;c.lineJoin='round';c.stroke();c.fillStyle=col;c.fill();c.restore()}
 function slotArt(c,{sk=g.kind,t=0,run=0,scared=0,sly=0,dead=0,look=[0,3],sq=0,elec=1,meter=0,side=1}={}){
@@ -457,7 +461,7 @@ function on([e,c,v,why]){
   if(e==='bag')pops.push({s:'你不是可回收的',x:195,y:clamp(g.y-90,150,H-150),n:26,c:'#fff',t:1.2});
   if(e==='lock')beep(1300,.1,.05);
   if(e==='dex'){if(!dex.includes(c)){dex.push(c);fresh.push(c);store.set('slot3.dex',JSON.stringify(dex));if(!duel)banner={s:'圖鑑 +1　'+dexOf(c).say.join('').replace(/^我讓/,''),t:2.6,dex:1};setTimeout(()=>[784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.16,.06,'triangle'),i*90)),250)}if(g.goal?.id===c)g.goal=nextGoal()}
-  if(e==='hi'&&!g.truck&&(v||(!banner?.dex&&!duel)))banner={s:c,t:2};
+  if(e==='hi'&&!g.truck&&!banner?.how&&(v||(!banner?.dex&&!duel)))banner={s:c,t:2};
   if(e==='land'){if(why&&g.tow===1&&g.crash===0&&!g.told){g.told=1;track('first-ticket')}
     const px=clamp(c.x,120,270),py=clamp(c.y-86,150,H-160);
     if(!why){c.say=pick(g.kind===1?['我不是機車欸！','這格也太小！','塞不進去啦！','這是待轉格？！']:LOST);g.miss=1;beep(400,.08,.03,'triangle');return}
@@ -542,6 +546,7 @@ function frame(n){
   let dt=last?Math.min(.05,(n-last)/1000):0;last=n;
   if(mode==='play'&&!paused){acc+=dt*(slow>0?.3:1);const kx=((key.r||0)-(key.l||0)),ky=((key.n||0)-(key.u||0)),kn=Math.hypot(kx,ky)||1;mx+=kx/kn*330*dt;my+=ky/kn*330*dt;
     while(acc>=1/120&&mode==='play'){acc-=1/120;const ax=mx,ay=my,ox=g.x,oy=g.y,mm=760/120,q=g.fling?1:Math.min(1,mm/(Math.hypot(ax,ay)||1));if(g.fling&&Math.abs(ax)>2)g.fling.moved=1;step(g,1/120,ax*q,ay*q);mx-=ax*q;my-=ay*q;const ev=g.ev;g.ev=[];ev.forEach(on)}
+    if(mode==='play'){howto();if(g.pairs)learn(4);if(g.zap)learn(3);if(g.meter>=300)learn(2)}
     const f=$('fee'),v=String(g.fee);if(f.textContent!==v)f.textContent=v}
   else if(mode==='start'){
     if(!demo||g!==demo){demo=g=newGame(H);g.demo=1;marks=[];g.tut=2;g.nt=g.nz=1e9;g.next=.3;g.life=99;g.zones=[];pops=[];bits=[]}
