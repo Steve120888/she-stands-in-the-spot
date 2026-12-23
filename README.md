@@ -29,3 +29,7 @@
 - 用 GoatCounter 記匿名次數，例如開始、再玩一次、分享，不記個人資料。
 
 程式由 AI 協助完成；玩法方向、試玩與取捨由作者決定。
+
+## 素材
+
+語音由 [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache 2.0）產生後變聲。
